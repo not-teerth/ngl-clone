@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Send Anonymous Message</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #020617;
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      border: 1px solid #1e293b;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 16px;
+    }
+    label {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      display: block;
+      margin-bottom: 4px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #1f2933;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: #38bdf8;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      margin-bottom: 12px;
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-bottom: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #0b1120;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      min-height: 1.2em;
+    }
+    .status.success {
+      color: #4ade80;
+    }
+    .status.error {
+      color: #f87171;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Drop an Anonymous Message</h1>
+    <p class="subtitle">They won’t know it’s you. Say anything.</p>
+
+    <div id="ownerDisplay" class="hint"></div>
+
+    <label>Your message</label>
+    <textarea id="messageInput" placeholder="Be honest, be chaotic, be sweet..."></textarea>
+
+    <p class="hint">
+      No login. No name. Just vibes ✨
+    </p>
+
+    <button id="sendBtn">Send Anonymously</button>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    // Get ownerId from URL: send.html?to=teerth
+    const params = new URLSearchParams(window.location.search);
+    const ownerId = params.get("to") || "default";
+
+    const ownerDisplay = document.getElementById("ownerDisplay");
+    ownerDisplay.textContent = `Sending message to: ${ownerId}`;
+
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusEl = document.getElementById("status");
+
+    async function sendMessage() {
+      const text = messageInput.value.trim();
+      if (!text) {
+        statusEl.textContent = "Write something first, na 🙂";
+        statusEl.className = "status error";
+        return;
+      }
+
+      sendBtn.disabled = true;
+      statusEl.textContent = "Sending...";
+      statusEl.className = "status";
+
+      try {
+        const res = await fetch(`/api/messages/${encodeURIComponent(ownerId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Failed to send message");
+        }
+
+        messageInput.value = "";
+        statusEl.textContent = "Sent anonymously 💌";
+        statusEl.className = "status success";
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Something went wrong. Try again.";
+        statusEl.className = "status error";
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+  </script>
+</body>
+</html>
